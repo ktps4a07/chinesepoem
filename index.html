@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>中國古詩故事與小遊戲</title>
+  <style>
+    :root{
+      --bg:#0e0f13; --panel:#171922; --soft:#202332; --accent:#5c7cfa; --text:#e6e8ef; --muted:#9aa0af; --good:#2fbf71; --warn:#f59f00; --bad:#ef4e4e;
+      --shadow:0 8px 24px rgba(0,0,0,.35);
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: linear-gradient(160deg, #0a0b10, #12131a);
+      color: var(--text);
+    }
+    header {
+      position:sticky; top:0; z-index:10;
+      background: rgba(23,25,34,.9); backdrop-filter: blur(8px);
+      border-bottom: 1px solid #2a2d3a;
+    }
+    .wrap { max-width: 1200px; margin:0 auto; padding: 16px 20px; }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    .sub { color: var(--muted); font-size: 14px; }
+
+    .controls {
+      display:flex; flex-wrap:wrap; gap:12px; margin-top:14px;
+    }
+    .input, .select, .btn {
+      background: var(--soft); border:1px solid #2a2d3a; color:var(--text);
+      padding:10px 12px; border-radius:8px; box-shadow: var(--shadow);
+    }
+    .input { flex:1 1 280px; min-width: 220px; }
+    .select { min-width: 160px; }
+    .btn { cursor:pointer; user-select:none; transition:.2s ease; }
+    .btn:hover { background:#2a2d3a; }
+    .btn.accent { background: linear-gradient(135deg, #4c6ef5, #5c7cfa); border: none; }
+    .btn.accent:hover { filter: brightness(1.05); }
+
+    main { padding: 18px 20px; }
+    .grid {
+      display:grid; grid-template-columns: repeat(3, 1fr); gap:14px;
+    }
+    @media (max-width: 980px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border:1px solid #2a2d3a; border-radius:12px; padding:12px 12px 10px;
+      box-shadow: var(--shadow);
+    }
+    .card h3 { margin:0; font-size:18px; }
+    .card .meta { margin-top:6px; color: var(--muted); font-size: 13px; display:flex; gap:10px; flex-wrap:wrap; }
+    .tags { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+    .tag { font-size:12px; padding:6px 8px; border-radius:999px; border:1px solid #2a2d3a; background:#1c1e29; color:#cdd2e0; }
+    .card .excerpt { margin-top:10px; color:#cfd3de; font-size:14px; line-height:1.6; }
+    .card .actions { margin-top:12px; display:flex; gap:8px; }
+    .btn.sm { padding:8px 10px; font-size:13px; border-radius:8px; }
+
+    .section-title { margin: 16px 0 10px; font-size: 18px; }
+    .flex { display:flex; gap:10px; flex-wrap:wrap; }
+    .pill { padding:8px 10px; border-radius:999px; background:#1c1e29; border:1px solid #2a2d3a; font-size:13px; color:#cdd2e0; }
+
+    /* Modal */
+    .modal-backdrop {
+      position:fixed; inset:0; background: rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:100;
+    }
+    .modal {
+      width: min(720px, 94vw); background: var(--panel); border:1px solid #2a2d3a; border-radius:14px; box-shadow: var(--shadow);
+      max-height: 86vh; overflow:auto;
+    }
+    .modal header { position:sticky; top:0; background: rgba(23,25,34,.97); border-bottom:1px solid #2a2d3a; }
+    .modal .content { padding: 16px 18px; }
+    .modal h2 { margin:0; font-size:20px; }
+    .close { margin-left:auto; }
+
+    /* Game areas */
+    .game { margin-top: 24px; background: var(--panel); border:1px solid #2a2d3a; border-radius:12px; padding:12px; box-shadow: var(--shadow); }
+    .game h3 { margin:0 0 8px; font-size:18px; }
+    .game .desc { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+
+    /* Drag classify */
+    .drag-area { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-top:8px; }
+    @media (max-width: 980px) { .drag-area { grid-template-columns: repeat(2, 1fr); } }
+    .bucket {
+      min-height: 140px; background:#1c1e29; border:2px dashed #364152; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;
+    }
+    .bucket h4 { margin:0; font-size:14px; color:#cdd2e0; }
+    .tile {
+      background:#262a3a; border:1px solid #2a2d3a; padding:8px 10px; border-radius:8px; font-size:13px; cursor:grab; color:#dde2ef;
+    }
+    .tile:active { cursor:grabbing; }
+
+    /* Multiple choice */
+    .mcq { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+    .option { background:#1c1e29; border:1px solid #2a2d3a; padding:10px; border-radius:10px; cursor:pointer; }
+    .option.correct { border-color: var(--good); background:#1b2a21; }
+    .option.wrong { border-color: var(--bad); background:#2a1b1b; }
+
+    /* Match pairs */
+    .pairs { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:8px; }
+    .pair-list { background:#1c1e29; border:1px solid #2a2d3a; border-radius:10px; padding:10px; }
+    .item { background:#262a3a; border:1px solid #2a2d3a; padding:8px 10px; border-radius:8px; margin-bottom:8px; cursor:pointer; }
+    .item.selected { outline:2px solid var(--accent); }
+    .status { margin-top:8px; font-size:13px; color: var(--muted); }
+
+    footer {
+      margin-top: 30px; padding: 20px; color: #aab1c2; font-size: 12px; text-align: center;
+    }
+    .note { color:#aab1c2; font-size:12px; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>中國古詩故事與小遊戲</h1>
+      <div class="sub">收錄並分類五言、七言的律詩與絕句，附互動練習與小遊戲</div>
+      <div class="controls">
+        <input id="search" class="input" placeholder="搜尋標題、作者或內容片段…" />
+        <select id="filterForm" class="select">
+          <option value="">全部體裁（律詩/絕句）</option>
+          <option value="律詩">律詩</option>
+          <option value="絕句">絕句</option>
+        </select>
+        <select id="filterMeter" class="select">
+          <option value="">全部字數（五言/七言）</option>
+          <option value="五言">五言</option>
+          <option value="七言">七言</option>
+        </select>
+        <button id="reset" class="btn">重設</button>
+        <button id="randomQuiz" class="btn accent">隨機出題</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h2 class="section-title">詩庫（20 首）</h2>
+    <div id="poemGrid" class="grid"></div>
+
+    <div class="game">
+      <h3>分類拖放：把詩卡拖進正確類別</h3>
+      <div class="desc">將詩題拖放到「五言絕句」「七言絕句」「五言律詩」「七言律詩」。</div>
+      <div class="flex">
+        <button id="buildDrag" class="btn sm accent">生成題目</button>
+        <button id="checkDrag" class="btn sm">核對結果</button>
+        <div id="dragStatus" class="pill">尚未作答</div>
+      </div>
+      <div id="dragArea" class="drag-area" style="margin-top:10px;">
+        <div class="bucket" data-target="五言絕句"><h4>五言絕句</h4></div>
+        <div class="bucket" data-target="七言絕句"><h4>七言絕句</h4></div>
+        <div class="bucket" data-target="五言律詩"><h4>五言律詩</h4></div>
+        <div class="bucket" data-target="七言律詩"><h4>七言律詩</h4></div>
+      </div>
+      <div id="tiles" style="margin-top:10px;" class="flex"></div>
+    </div>
+
+    <div class="game">
+      <h3>補字選擇題：選出缺字</h3>
+      <div class="desc">從三個選項中選出句子缺少的字。</div>
+      <div class="flex">
+        <button id="buildMCQ" class="btn sm accent">生成題目</button>
+      </div>
+      <div id="mcqWrap" class="mcq"></div>
+    </div>
+
+    <div class="game">
+      <h3>作者—題目配對</h3>
+      <div class="desc">先點選一位作者，再點選對應的詩題，完成配對。</div>
+      <div class="flex">
+        <button id="buildPairs" class="btn sm accent">生成題目</button>
+        <div id="pairStatus" class="pill">尚未作答</div>
+      </div>
+      <div class="pairs">
+        <div id="pairAuthors" class="pair-list"></div>
+        <div id="pairTitles" class="pair-list"></div>
+      </div>
+    </div>
+
+    <p class="note">
+      註：體裁與字數標註以常見版本為準；如需精確對應香港課程指定篇目，請提供名單，我可代為校準並更新資料。
+    </p>
+  </main>
+
+  <footer>
+    © 中國古詩練習與互動 | 以學習與趣味為本，支援教學與自習
+  </footer>
+
+  <!-- Modal -->
+  <div id="modal" class="modal-backdrop">
+    <div class="modal">
+      <header>
+        <div class="wrap" style="display:flex; align-items:center; gap:12px;">
+          <h2 id="modalTitle">詩詳情</h2>
+          <button class="btn sm close" onclick="closeModal()">關閉</button>
+        </div>
+      </header>
+      <div class="content">
+        <div id="modalMeta" class="sub"></div>
+        <pre id="modalText" style="white-space: pre-wrap; margin-top:10px; font-family: ui-monospace, 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', monospace; line-height:1.8;"></pre>
+        <div id="modalNotes" class="note"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 詩庫資料：20 首（可增刪）
+    const poems = [
+      {
+        id: "p01",
+        title: "靜夜思",
+        author: "李白",
+        era: "唐",
+        meter: "五言",
+        form: "絕句",
+        lines: ["床前明月光，疑是地上霜。","舉頭望明月，低頭思故鄉。"],
+        notes: "描寫旅人夜思故鄉之情，語言淺白易懂。"
+      },
+      {
+        id: "p02",
+        title: "春曉",
+        author: "孟浩然",
+        era: "唐",
+        meter: "五言",
+        form: "絕句",
+        lines: ["春眠不覺曉，處處聞啼鳥。","夜來風雨聲，花落知多少。"],
+        notes: "春日清晨的自然氣息與惋惜花落之情。"
+      },
+      {
+        id: "p03",
+        title: "登鸛雀樓",
+        author: "王之渙",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["白日依山盡，黃河入海流。","欲窮千里目，更上一層樓。"],
+        notes: "借登樓抒發胸襟，末句成千古名言。"
+      },
+      {
+        id: "p04",
+        title: "黃鶴樓送孟浩然之廣陵",
+        author: "李白",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["故人西辭黃鶴樓，煙花三月下揚州。","孤帆遠影碧空盡，唯見長江天際流。"],
+        notes: "送別詩，景中寓情，氣象開闊。"
+      },
+      {
+        id: "p05",
+        title: "送元二使安西",
+        author: "王維",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["渭城朝雨浥輕塵，客舍青青柳色新。","勸君更盡一杯酒，西出陽關無故人。"],
+        notes: "情深意重，陽關名句千古傳誦。"
+      },
+      {
+        id: "p06",
+        title: "相思",
+        author: "王維",
+        era: "唐",
+        meter: "五言",
+        form: "絕句",
+        lines: ["紅豆生南國，春來發幾枝。","願君多采擷，此物最相思。"],
+        notes: "紅豆寄相思，物我相感。"
+      },
+      {
+        id: "p07",
+        title: "江雪",
+        author: "柳宗元",
+        era: "唐",
+        meter: "五言",
+        form: "絕句",
+        lines: ["千山鳥飛絕，萬徑人蹤滅。","孤舟蓑笠翁，獨釣寒江雪。"],
+        notes: "凝寒靜寂之景，孤高之人。"
+      },
+      {
+        id: "p08",
+        title: "望廬山瀑布",
+        author: "李白",
+        era: "唐",
+        meter: "五言",
+        form: "絕句",
+        lines: ["日照香爐生紫煙，遙看瀑布掛前川。","飛流直下三千尺，疑是銀河落九天。"],
+        notes: "誇張比喻，盛描氣象萬千。"
+      },
+      {
+        id: "p09",
+        title: "夜雨寄北",
+        author: "李商隱",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["君問歸期未有期，巴山夜雨漲秋池。","何當共剪西窗燭，卻話巴山夜雨時。"],
+        notes: "纏綿悱惻，寄情深長。"
+      },
+      {
+        id: "p10",
+        title: "出塞（其一）",
+        author: "王昌齡",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["秦時明月漢時關，萬里長征人未還。","但使龍城飛將在，不教胡馬度陰山。"],
+        notes: "邊塞雄情，寄望名將。"
+      },
+      {
+        id: "p11",
+        title: "芙蓉樓送辛漸",
+        author: "王昌齡",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["寒雨連江夜入吳，平明送客楚山孤。","洛陽親友如相問，一片冰心在玉壺。"],
+        notes: "以『冰心玉壺』明志。"
+      },
+      {
+        id: "p12",
+        title: "涼州詞",
+        author: "王翰",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["葡萄美酒夜光杯，欲飲琵琶馬上催。","醉臥沙場君莫笑，古來征戰幾人回。"],
+        notes: "邊塞豪飲，悲壯情懷。"
+      },
+      {
+        id: "p13",
+        title: "春望",
+        author: "杜甫",
+        era: "唐",
+        meter: "五言",
+        form: "律詩",
+        lines: [
+          "國破山河在，城春草木深。",
+          "感時花濺淚，恨別鳥驚心。",
+          "烽火連三月，家書抵萬金。",
+          "白頭搔更短，渾欲不勝簪。"
+        ],
+        notes: "亂世之痛，家國情深。"
+      },
+      {
+        id: "p14",
+        title: "登高",
+        author: "杜甫",
+        era: "唐",
+        meter: "七言",
+        form: "律詩",
+        lines: [
+          "風急天高猿嘯哀，渚清沙白鳥飛回。",
+          "無邊落木蕭蕭下，不盡長江滾滾來。",
+          "萬里悲秋常作客，百年多病獨登台。",
+          "艱難苦恨繁霜鬢，潦倒新停濁酒杯。"
+        ],
+        notes: "千古七律，沉雄悲壯。"
+      },
+      {
+        id: "p15",
+        title: "山居秋暝",
+        author: "王維",
+        era: "唐",
+        meter: "五言",
+        form: "律詩",
+        lines: [
+          "空山新雨後，天氣晚來秋。",
+          "明月松間照，清泉石上流。",
+          "竹喧歸浣女，蓮動下漁舟。",
+          "隨意春芳歇，王孫自可留。"
+        ],
+        notes: "詩中有畫，靜謐深遠。"
+      },
+      {
+        id: "p16",
+        title: "絕句（江碧鳥逾白）",
+        author: "杜甫",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["江碧鳥逾白，山青花欲燃。","今春看又過，何日是歸年。"],
+        notes: "景物對比，含思歸意。"
+      },
+      {
+        id: "p17",
+        title: "九月九日憶山東兄弟",
+        author: "王維",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["獨在異鄉為異客，每逢佳節倍思親。","遙知兄弟登高處，遍插茱萸少一人。"],
+        notes: "重陽思親，情真意切。"
+      },
+      {
+        id: "p18",
+        title: "贈汪倫",
+        author: "李白",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["李白乘舟將欲行，忽聞岸上踏歌聲。","桃花潭水深千尺，不及汪倫送我情。"],
+        notes: "誇張比喻見深情。"
+      },
+      {
+        id: "p19",
+        title: "早發白帝城",
+        author: "李白",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["朝辭白帝彩雲間，千里江陵一日還。","兩岸猿聲啼不住，輕舟已過萬重山。"],
+        notes: "行旅迅疾，興會淋漓。"
+      },
+      {
+        id: "p20",
+        title: "泊秦淮",
+        author: "杜牧",
+        era: "唐",
+        meter: "七言",
+        form: "絕句",
+        lines: ["煙籠寒水月籠沙，夜泊秦淮近酒家。","商女不知亡國恨，隔江猶唱後庭花。"],
+        notes: "以景寓史，諷世深刻。"
+      }
+    ];
+
+    // 渲染詩庫
+    const poemGrid = document.getElementById('poemGrid');
+    const searchInput = document.getElementById('search');
+    const filterForm = document.getElementById('filterForm');
+    const filterMeter = document.getElementById('filterMeter');
+    const resetBtn = document.getElementById('reset');
+
+    function renderPoems(list){
+      poemGrid.innerHTML = '';
+      list.forEach(p=>{
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <h3>${p.title}</h3>
+          <div class="meta">
+            <span>${p.author}（${p.era}）</span>
+            <span>${p.meter}${p.form}</span>
+          </div>
+          <div class="tags">
+            <span class="tag">${p.form}</span>
+            <span class="tag">${p.meter}</span>
+            <span class="tag">字數：${p.meter === '五言' ? '5×' + (p.form==='律詩'?8:4) : '7×' + (p.form==='律詩'?8:4)}</span>
+          </div>
+          <div class="excerpt">${p.lines.slice(0,2).join(' / ')}</div>
+          <div class="actions">
+            <button class="btn sm" onclick="openModal('${p.id}')">詳情</button>
+            <button class="btn sm" onclick="makeMCQFrom('${p.id}')">用此詩出題（補字）</button>
+          </div>
+        `;
+        poemGrid.appendChild(card);
+      });
+    }
+
+    function applyFilters(){
+      const q = searchInput.value.trim();
+      const fForm = filterForm.value;
+      const fMeter = filterMeter.value;
+      let list = poems.slice();
+      if(q){
+        const k = q.toLowerCase();
+        list = list.filter(p => (p.title+p.author+p.lines.join('')).toLowerCase().includes(k));
+      }
+      if(fForm){ list = list.filter(p => p.form === fForm); }
+      if(fMeter){ list = list.filter(p => p.meter === fMeter); }
+      renderPoems(list);
+    }
+    searchInput.addEventListener('input', applyFilters);
+    filterForm.addEventListener('change', applyFilters);
+    filterMeter.addEventListener('change', applyFilters);
+    resetBtn.addEventListener('click', ()=>{
+      searchInput.value = '';
+      filterForm.value = '';
+      filterMeter.value = '';
+      applyFilters();
+    });
+
+    renderPoems(poems);
+
+    // Modal 詳情
+    const modalBackdrop = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMeta = document.getElementById('modalMeta');
+    const modalText = document.getElementById('modalText');
+    const modalNotes = document.getElementById('modalNotes');
+
+    function openModal(id){
+      const p = poems.find(x=>x.id===id);
+      if(!p) return;
+      modalTitle.textContent = p.title;
+      modalMeta.textContent = `${p.author}（${p.era}）｜${p.meter}${p.form}`;
+      modalText.textContent = p.lines.join('\n');
+      modalNotes.textContent = p.notes || '';
+      modalBackdrop.style.display = 'flex';
+    }
+    function closeModal(){ modalBackdrop.style.display = 'none'; }
+    modalBackdrop.addEventListener('click', (e)=>{ if(e.target===modalBackdrop) closeModal(); });
+
+    // 隨機出題（補字）
+    const randomBtn = document.getElementById('randomQuiz');
+    randomBtn.addEventListener('click', ()=>{
+      const target = poems[Math.floor(Math.random()*poems.length)];
+      makeMCQFrom(target.id);
+      window.scrollTo({ top: document.getElementById('mcqWrap').getBoundingClientRect().top + window.scrollY - 120, behavior:'smooth' });
+    });
+
+    // 工具：從句子隨機挖空一字
+    function randomBlankFromLine(line){
+      const chars = [...line];
+      // 排除標點
+      const idxs = chars.map((c,i)=>({c,i})).filter(x => !'，。！？；：、…'.includes(x.c));
+      if(idxs.length===0) return null;
+      const pick = idxs[Math.floor(Math.random()*idxs.length)];
+      return { missing: pick.c, index: pick.i, masked: chars.map((c,i)=> i===pick.index ? '□' : c).join('') };
+    }
+
+    // 補字題：基於指定詩
+    const mcqWrap = document.getElementById('mcqWrap');
+    const buildMCQBtn = document.getElementById('buildMCQ');
+    buildMCQBtn.addEventListener('click', ()=>{
+      const target = poems[Math.floor(Math.random()*poems.length)];
+      makeMCQFrom(target.id);
+    });
+
+    function makeMCQFrom(id){
+      const p = poems.find(x=>x.id===id);
+      if(!p) return;
+      const line = p.lines[Math.floor(Math.random()*p.lines.length)];
+      const blank = randomBlankFromLine(line);
+      if(!blank){ mcqWrap.innerHTML = '<div class="note">此句無法挖空，請重試。</div>'; return; }
+      const distractorChars = "天地山河風月江湖花鳥春秋寒雲光霜雪酒詩心夢情人".split('');
+      let options = new Set([blank.missing]);
+      while(options.size < 3){
+        options.add(distractorChars[Math.floor(Math.random()*distractorChars.length)]);
+      }
+      const shuffled = [...options].sort(()=>Math.random()-0.5);
+      mcqWrap.innerHTML = `
+        <div class="pill">詩：${p.title}（${p.author}）</div>
+        <div class="pill">原句：${line}</div>
+        <div class="pill">挖空：${blank.masked}</div>
+      `;
+      shuffled.forEach(opt=>{
+        const div = document.createElement('div');
+        div.className = 'option';
+        div.textContent = opt;
+        div.addEventListener('click', ()=>{
+          if(opt===blank.missing){
+            div.classList.add('correct');
+          }else{
+            div.classList.add('wrong');
+          }
+        });
+        mcqWrap.appendChild(div);
+      });
+    }
+
+    // 分類拖放遊戲
+    const buildDragBtn = document.getElementById('buildDrag');
+    const checkDragBtn = document.getElementById('checkDrag');
+    const tilesWrap = document.getElementById('tiles');
+    const dragStatus = document.getElementById('dragStatus');
+
+    let currentDragSet = [];
+
+    function buildDrag(){
+      tilesWrap.innerHTML = '';
+      dragStatus.textContent = '尚未作答';
+      currentDragSet = [];
+      const sample = poems.slice().sort(()=>Math.random()-0.5).slice(0,8);
+      sample.forEach(p=>{
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.draggable = true;
+        tile.dataset.id = p.id;
+        tile.dataset.answer = p.meter + p.form; // e.g. 五言絕句
+        tile.textContent = `${p.title}（${p.author}）`;
+        tilesWrap.appendChild(tile);
+        currentDragSet.push(tile);
+      });
+
+      const buckets = document.querySelectorAll('.bucket');
+      buckets.forEach(b=>{
+        b.innerHTML = `<h4>${b.querySelector('h4').textContent}</h4>`;
+        b.addEventListener('dragover', e=> e.preventDefault());
+        b.addEventListener('drop', e=>{
+          const tileId = e.dataTransfer.getData('text/plain');
+          const tile = currentDragSet.find(t=>t.dataset.id===tileId);
+          if(tile){ b.appendChild(tile); }
+        });
+      });
+
+      currentDragSet.forEach(t=>{
+        t.addEventListener('dragstart', e=>{
+          e.dataTransfer.setData('text/plain', t.dataset.id);
+        });
+      });
+    }
+    buildDragBtn.addEventListener('click', buildDrag);
+    checkDragBtn.addEventListener('click', ()=>{
+      let correct = 0, total = currentDragSet.length;
+      const buckets = document.querySelectorAll('.bucket');
+      buckets.forEach(b=>{
+        const target = b.dataset.target;
+        const children = [...b.querySelectorAll('.tile')];
+        children.forEach(tile=>{
+          const ans = tile.dataset.answer;
+          if(ans === target){ correct++; }
+        });
+      });
+      const rate = total ? Math.round(100*correct/total) : 0;
+      dragStatus.textContent = `正確：${correct}/${total}（${rate}%）`;
+      dragStatus.style.background = rate===100 ? '#1b2a21' : '#1c1e29';
+      dragStatus.style.borderColor = rate===100 ? '#2fbf71' : '#2a2d3a';
+      dragStatus.style.color = rate===100 ? '#cfe9d9' : '#cdd2e0';
+    });
+
+    // 作者—題目配對
+    const buildPairsBtn = document.getElementById('buildPairs');
+    const pairAuthors = document.getElementById('pairAuthors');
+    const pairTitles = document.getElementById('pairTitles');
+    const pairStatus = document.getElementById('pairStatus');
+
+    let selectedAuthor = null;
+    let matchedCount = 0;
+    let pairMap = [];
+
+    function buildPairs(){
+      pairAuthors.innerHTML = '';
+      pairTitles.innerHTML = '';
+      pairStatus.textContent = '尚未作答';
+      selectedAuthor = null;
+      matchedCount = 0;
+      pairMap = [];
+
+      const sample = poems.slice().sort(()=>Math.random()-0.5).slice(0,6);
+      const authors = [...new Set(sample.map(p=>p.author))];
+      const titles = sample.map(p=>({title:p.title, author:p.author}));
+
+      authors.forEach(a=>{
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.textContent = a;
+        div.addEventListener('click', ()=>{
+          [...pairAuthors.children].forEach(x=>x.classList.remove('selected'));
+          div.classList.add('selected');
+          selectedAuthor = a;
+        });
+        pairAuthors.appendChild(div);
+      });
+
+      titles.sort(()=>Math.random()-0.5).forEach(t=>{
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.textContent = t.title;
+        div.addEventListener('click', ()=>{
+          if(!selectedAuthor){
+            pairStatus.textContent = '請先選作者';
+            return;
+          }
+          if(selectedAuthor === t.author){
+            div.classList.add('selected');
+            div.style.pointerEvents = 'none';
+            matchedCount++;
+            pairStatus.textContent = `配對正確 ${matchedCount}/${titles.length}`;
+          }else{
+            pairStatus.textContent = '不正確，請再試。';
+          }
+        });
+        pairTitles.appendChild(div);
+      });
+    }
+    buildPairsBtn.addEventListener('click', buildPairs);
+
+    // 初始載入：預置一次題目
+    buildDrag();
+    buildPairs();
+    makeMCQFrom(poems[0].id);
+  </script>
+</body>
+</html>
